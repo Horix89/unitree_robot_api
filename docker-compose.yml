@@ -1,0 +1,11 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    network_mode: host        # Obligatorio: DDS usa multicast UDP en la red del host
+    environment:
+      - USE_MOCK=true          # Cambiar a false cuando el robot esté físicamente conectado
+      - PORT=8000
+      - NETWORK_INTERFACE=eth0
+    restart: unless-stopped
