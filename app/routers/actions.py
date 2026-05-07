@@ -22,7 +22,7 @@ def list_actions(svc: RobotService = Depends(get_robot_service)):
     logger.info("GET /actions")
     gateway = svc.get_gateway()
     available = gateway.get_available_actions()
-    logger.debug("Available actions: %s", available)
+    logger.info("Available actions: %s", available)
     return ActionsResponse(
         robot_type=svc.status()["robot_type"],
         actions=available,
@@ -38,7 +38,7 @@ async def execute_action(
     gateway = svc.get_gateway()
     # ActionNotSupportedError se propaga al handler global en main.py
     code = await _run(gateway.execute_action, action_name)
-    logger.debug("action=%s sdk_code=%s", action_name, code)
+    logger.info("action=%s sdk_code=%s", action_name, code)
     if code != 0:
         logger.error("Action %s failed with sdk_code=%s", action_name, code)
         raise SDKError(code)

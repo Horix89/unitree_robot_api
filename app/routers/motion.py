@@ -19,7 +19,7 @@ async def _run(fn, *args):
 
 
 def _check(endpoint: str, code: int) -> None:
-    logger.debug("%s sdk_code=%s", endpoint, code)
+    logger.info("%s sdk_code=%s", endpoint, code)
     if code != 0:
         logger.error("%s failed with sdk_code=%s", endpoint, code)
         raise SDKError(code)

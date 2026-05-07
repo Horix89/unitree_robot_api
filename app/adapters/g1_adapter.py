@@ -50,13 +50,13 @@ class G1Adapter(IRobotGateway):
         logger.info("G1: ChannelFactoryInitialize interface=%s", network_interface)
         ChannelFactoryInitialize(0, network_interface)
 
-        logger.debug("G1: creating LocoClient")
+        logger.info("G1: creating LocoClient")
         self._loco = LocoClient()
         self._loco.SetTimeout(10.0)
         self._loco.Init()
         logger.info("G1: LocoClient initialized")
 
-        logger.debug("G1: creating G1ArmActionClient")
+        logger.info("G1: creating G1ArmActionClient")
         self._arm = G1ArmActionClient()
         self._arm.SetTimeout(10.0)
         self._arm.Init()
@@ -68,27 +68,27 @@ class G1Adapter(IRobotGateway):
         self._arm = None
 
     def move(self, vx: float, vy: float, vyaw: float) -> int:
-        logger.debug("G1: Move vx=%s vy=%s vyaw=%s", vx, vy, vyaw)
+        logger.info("G1: Move vx=%s vy=%s vyaw=%s", vx, vy, vyaw)
         code = self._loco.Move(vx, vy, vyaw)
-        logger.debug("G1: Move returned %s", code)
+        logger.info("G1: Move returned %s", code)
         return code
 
     def stop(self) -> int:
         logger.info("G1: StopMove")
         code = self._loco.StopMove()
-        logger.debug("G1: StopMove returned %s", code)
+        logger.info("G1: StopMove returned %s", code)
         return code
 
     def stand_up(self) -> int:
         logger.info("G1: Squat2StandUp")
         code = self._loco.Squat2StandUp()
-        logger.debug("G1: Squat2StandUp returned %s", code)
+        logger.info("G1: Squat2StandUp returned %s", code)
         return code
 
     def sit_down(self) -> int:
         logger.info("G1: Sit")
         code = self._loco.Sit()
-        logger.debug("G1: Sit returned %s", code)
+        logger.info("G1: Sit returned %s", code)
         return code
 
     def execute_action(self, name: str) -> int:
@@ -103,14 +103,14 @@ class G1Adapter(IRobotGateway):
         if name in loco_actions:
             logger.info("G1: execute_action %s (loco)", name)
             code = loco_actions[name]()
-            logger.debug("G1: %s returned %s", name, code)
+            logger.info("G1: %s returned %s", name, code)
             return code
 
         if name in _ARM_ACTION_IDS:
             action_id = _ARM_ACTION_IDS[name]
             logger.info("G1: execute_action %s (arm, id=%s)", name, action_id)
             code = self._arm.ExecuteAction(action_id)
-            logger.debug("G1: ExecuteAction(%s) returned %s", action_id, code)
+            logger.info("G1: ExecuteAction(%s) returned %s", action_id, code)
             return code
 
         raise ActionNotSupportedError(name, self.get_available_actions())
