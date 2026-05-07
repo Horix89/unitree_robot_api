@@ -1,10 +1,24 @@
 """RobotService: gestiona el estado de conexión y despacha al adapter activo."""
+import asyncio
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Optional
 
 from app.port import IRobotGateway
 from app.errors import RobotNotConnectedError, RobotAlreadyConnectedError
+
+_executor = ThreadPoolExecutor(max_workers=1)
+
+
+async def _move_loop(gateway: IRobotGateway, vx: float, vy: float, vyaw: float, interval: float) -> None:
+    loop = asyncio.get_event_loop()
+    try:
+        while True:
+            await loop.run_in_executor(_executor, gateway.move, vx, vy, vyaw)
+            await asyncio.sleep(interval)
+    except asyncio.CancelledError:
+        pass
 
 
 class RobotService:
@@ -17,6 +31,7 @@ class RobotService:
         self._connection_state: str = "disconnected"
         self._last_error: Optional[str] = None
         self._lock = threading.Lock()
+        self._move_task: Optional[asyncio.Task] = None
 
     def connect(self, robot_type: str, network_interface: str) -> dict:
         with self._lock:
@@ -43,10 +58,22 @@ class RobotService:
 
             return self._status_dict()
 
+    def start_move_loop(self, vx: float, vy: float, vyaw: float, interval: float = 0.1) -> None:
+        gateway = self.get_gateway()
+        self.cancel_move_loop()
+        self._move_task = asyncio.ensure_future(_move_loop(gateway, vx, vy, vyaw, interval))
+
+    def cancel_move_loop(self) -> None:
+        if self._move_task and not self._move_task.done():
+            self._move_task.cancel()
+        self._move_task = None
+
     def disconnect(self) -> None:
         with self._lock:
             if self._connection_state != "connected":
                 raise RobotNotConnectedError()
+
+            self.cancel_move_loop()
 
             try:
                 self._gateway.shutdown()

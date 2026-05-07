@@ -17,6 +17,7 @@ _ACTION_MAP: dict[str, str] = {
     "front_flip":     "FrontFlip",
     "balance_stand":  "BalanceStand",
     "recovery_stand": "RecoveryStand",
+    "free_walk":      "FreeWalk",
 }
 
 
@@ -49,6 +50,27 @@ class Go2Adapter(IRobotGateway):
 
     def sit_down(self) -> int:
         return self._client.StandDown()
+
+    def damp(self) -> int:
+        return self._client.Damp()
+
+    def hand_stand(self, enable: bool) -> int:
+        return self._client.HandStand(enable)
+
+    def free_bound(self, enable: bool) -> int:
+        return self._client.FreeBound(enable)
+
+    def free_avoid(self, enable: bool) -> int:
+        return self._client.FreeAvoid(enable)
+
+    def walk_upright(self, enable: bool) -> int:
+        return self._client.WalkUpright(enable)
+
+    def cross_step(self, enable: bool) -> int:
+        return self._client.CrossStep(enable)
+
+    def free_jump(self, enable: bool) -> int:
+        return self._client.FreeJump(enable)
 
     def execute_action(self, name: str) -> int:
         method_name = _ACTION_MAP.get(name)

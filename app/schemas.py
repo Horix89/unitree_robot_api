@@ -20,6 +20,10 @@ class SpeedRequest(BaseModel):
     level: int = Field(ge=1, le=3, description="Nivel de velocidad: 1 (lento), 2 (medio), 3 (rápido)")
 
 
+class ToggleRequest(BaseModel):
+    enable: bool = Field(description="True para activar, False para desactivar")
+
+
 # ─── Responses ───────────────────────────────────────────────────────────────
 
 class ConnectResponse(BaseModel):

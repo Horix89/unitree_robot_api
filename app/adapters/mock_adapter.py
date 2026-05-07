@@ -4,7 +4,7 @@ from app.port import IRobotGateway
 _GO2_ACTIONS = [
     "hello", "stretch", "dance1", "dance2", "heart",
     "left_flip", "back_flip", "front_flip",
-    "balance_stand", "recovery_stand",
+    "balance_stand", "recovery_stand", "free_walk",
 ]
 
 _G1_ACTIONS = [
@@ -34,6 +34,27 @@ class MockAdapter(IRobotGateway):
         return 0
 
     def sit_down(self) -> int:
+        return 0
+
+    def damp(self) -> int:
+        return 0
+
+    def hand_stand(self, enable: bool) -> int:
+        return 0
+
+    def free_bound(self, enable: bool) -> int:
+        return 0
+
+    def free_avoid(self, enable: bool) -> int:
+        return 0
+
+    def walk_upright(self, enable: bool) -> int:
+        return 0
+
+    def cross_step(self, enable: bool) -> int:
+        return 0
+
+    def free_jump(self, enable: bool) -> int:
         return 0
 
     def execute_action(self, name: str) -> int:

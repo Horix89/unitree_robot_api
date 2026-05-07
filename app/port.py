@@ -28,6 +28,34 @@ class IRobotGateway(ABC):
         """Ordena al robot sentarse/agacharse."""
 
     @abstractmethod
+    def damp(self) -> int:
+        """Corta la potencia de motores (modo seguro)."""
+
+    @abstractmethod
+    def hand_stand(self, enable: bool) -> int:
+        """Activa/desactiva postura en dos patas traseras."""
+
+    @abstractmethod
+    def free_bound(self, enable: bool) -> int:
+        """Activa/desactiva modo salto libre."""
+
+    @abstractmethod
+    def free_avoid(self, enable: bool) -> int:
+        """Activa/desactiva modo evasión libre."""
+
+    @abstractmethod
+    def walk_upright(self, enable: bool) -> int:
+        """Activa/desactiva caminar erguido."""
+
+    @abstractmethod
+    def cross_step(self, enable: bool) -> int:
+        """Activa/desactiva paso cruzado."""
+
+    @abstractmethod
+    def free_jump(self, enable: bool) -> int:
+        """Activa/desactiva salto libre."""
+
+    @abstractmethod
     def execute_action(self, name: str) -> int:
         """Ejecuta una acción predefinida por nombre."""
 
