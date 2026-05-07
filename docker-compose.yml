@@ -2,7 +2,9 @@ version: "3.9"
 
 services:
   api:
-    build: .
+    build:
+      context: ..
+      dockerfile: unitree_robot_api/Dockerfile
     network_mode: host        # Obligatorio: DDS usa multicast UDP en la red del host
     environment:
       - USE_MOCK=true          # Cambiar a false cuando el robot esté físicamente conectado
