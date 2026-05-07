@@ -14,18 +14,21 @@ from app.errors import (
 )
 from app.routers import connection, motion, actions, status
 
-logging.basicConfig(
-    level=settings.log_level.upper(),
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
-    force=True,  # sobreescribe los handlers que uvicorn ya configuró
-)
-
 logger = logging.getLogger(__name__)
+
+
+def _configure_logging() -> None:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.handlers = [handler]
+    root.setLevel(settings.log_level.upper())
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Se llama acá para correr DESPUÉS de que uvicorn configure su propio logging
+    _configure_logging()
     logger.info("Startup: use_mock=%s", settings.use_mock)
     init_robot_service(use_mock=settings.use_mock)
     yield
