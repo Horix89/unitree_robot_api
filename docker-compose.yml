@@ -8,4 +8,5 @@ services:
       - USE_MOCK=true          # Cambiar a false cuando el robot esté físicamente conectado
       - PORT=8000
       - NETWORK_INTERFACE=eth0
+      - LOG_LEVEL=debug
     restart: unless-stopped

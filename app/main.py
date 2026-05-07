@@ -1,3 +1,5 @@
+import logging
+import sys
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -12,11 +14,22 @@ from app.errors import (
 )
 from app.routers import connection, motion, actions, status
 
+logging.basicConfig(
+    level=settings.log_level.upper(),
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+    force=True,  # sobreescribe los handlers que uvicorn ya configuró
+)
+
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logger.info("Startup: use_mock=%s", settings.use_mock)
     init_robot_service(use_mock=settings.use_mock)
     yield
+    logger.info("Shutdown")
 
 
 app = FastAPI(
@@ -36,17 +49,20 @@ app.include_router(actions.router, tags=["Acciones"])
 # ─── Exception handlers ──────────────────────────────────────────────────────
 
 @app.exception_handler(RobotNotConnectedError)
-async def not_connected(_: Request, exc: RobotNotConnectedError):
+async def not_connected(req: Request, exc: RobotNotConnectedError):
+    logger.warning("NOT_CONNECTED — %s %s", req.method, req.url.path)
     return JSONResponse(status_code=409, content={"error": "NOT_CONNECTED"})
 
 
 @app.exception_handler(RobotAlreadyConnectedError)
-async def already_connected(_: Request, exc: RobotAlreadyConnectedError):
+async def already_connected(req: Request, exc: RobotAlreadyConnectedError):
+    logger.warning("ALREADY_CONNECTED — %s %s", req.method, req.url.path)
     return JSONResponse(status_code=409, content={"error": "ALREADY_CONNECTED"})
 
 
 @app.exception_handler(ActionNotSupportedError)
-async def action_not_supported(_: Request, exc: ActionNotSupportedError):
+async def action_not_supported(req: Request, exc: ActionNotSupportedError):
+    logger.warning("ACTION_NOT_FOUND: %s — available: %s", exc.action, exc.available)
     return JSONResponse(
         status_code=404,
         content={
@@ -58,7 +74,8 @@ async def action_not_supported(_: Request, exc: ActionNotSupportedError):
 
 
 @app.exception_handler(SDKError)
-async def sdk_error(_: Request, exc: SDKError):
+async def sdk_error(req: Request, exc: SDKError):
+    logger.error("SDK_ERROR code=%s — %s %s", exc.sdk_code, req.method, req.url.path)
     return JSONResponse(
         status_code=503,
         content={"error": "SDK_ERROR", "sdk_code": exc.sdk_code},

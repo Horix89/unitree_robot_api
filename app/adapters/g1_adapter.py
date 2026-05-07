@@ -6,9 +6,12 @@ Nota: LocoClient.Move() es un RPC bloqueante (~100ms). En los routers
       debe llamarse siempre dentro de run_in_executor para no bloquear
       el event loop de FastAPI.
 """
+import logging
 from typing import Callable
 from app.port import IRobotGateway
 from app.errors import ActionNotSupportedError
+
+logger = logging.getLogger(__name__)
 
 # IDs del action_map real del SDK (g1_arm_action_client.py)
 _ARM_ACTION_IDS: dict[str, int] = {
@@ -44,35 +47,51 @@ class G1Adapter(IRobotGateway):
         from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
         from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient
 
+        logger.info("G1: ChannelFactoryInitialize interface=%s", network_interface)
         ChannelFactoryInitialize(0, network_interface)
 
+        logger.debug("G1: creating LocoClient")
         self._loco = LocoClient()
         self._loco.SetTimeout(10.0)
         self._loco.Init()
+        logger.info("G1: LocoClient initialized")
 
+        logger.debug("G1: creating G1ArmActionClient")
         self._arm = G1ArmActionClient()
         self._arm.SetTimeout(10.0)
         self._arm.Init()
+        logger.info("G1: G1ArmActionClient initialized")
 
     def shutdown(self) -> None:
+        logger.info("G1: shutdown")
         self._loco = None
         self._arm = None
 
     def move(self, vx: float, vy: float, vyaw: float) -> int:
-        # LocoClient.Move() es blocking RPC — el router lo corre en run_in_executor
-        return self._loco.Move(vx, vy, vyaw)
+        logger.debug("G1: Move vx=%s vy=%s vyaw=%s", vx, vy, vyaw)
+        code = self._loco.Move(vx, vy, vyaw)
+        logger.debug("G1: Move returned %s", code)
+        return code
 
     def stop(self) -> int:
-        return self._loco.StopMove()
+        logger.info("G1: StopMove")
+        code = self._loco.StopMove()
+        logger.debug("G1: StopMove returned %s", code)
+        return code
 
     def stand_up(self) -> int:
-        return self._loco.Squat2StandUp()
+        logger.info("G1: Squat2StandUp")
+        code = self._loco.Squat2StandUp()
+        logger.debug("G1: Squat2StandUp returned %s", code)
+        return code
 
     def sit_down(self) -> int:
-        return self._loco.Sit()
+        logger.info("G1: Sit")
+        code = self._loco.Sit()
+        logger.debug("G1: Sit returned %s", code)
+        return code
 
     def execute_action(self, name: str) -> int:
-        # Acciones del LocoClient
         loco_actions: dict[str, Callable] = {
             "wave_hand":      self._loco.WaveHand,
             "wave_hand_turn": lambda: self._loco.WaveHand(turn_flag=True),
@@ -82,11 +101,17 @@ class G1Adapter(IRobotGateway):
         }
 
         if name in loco_actions:
-            return loco_actions[name]()
+            logger.info("G1: execute_action %s (loco)", name)
+            code = loco_actions[name]()
+            logger.debug("G1: %s returned %s", name, code)
+            return code
 
-        # Acciones del G1ArmActionClient
         if name in _ARM_ACTION_IDS:
-            return self._arm.ExecuteAction(_ARM_ACTION_IDS[name])
+            action_id = _ARM_ACTION_IDS[name]
+            logger.info("G1: execute_action %s (arm, id=%s)", name, action_id)
+            code = self._arm.ExecuteAction(action_id)
+            logger.debug("G1: ExecuteAction(%s) returned %s", action_id, code)
+            return code
 
         raise ActionNotSupportedError(name, self.get_available_actions())
 

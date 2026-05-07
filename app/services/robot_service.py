@@ -1,5 +1,6 @@
 """RobotService: gestiona el estado de conexión y despacha al adapter activo."""
 import asyncio
+import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -7,6 +8,8 @@ from typing import Optional
 
 from app.port import IRobotGateway
 from app.errors import RobotNotConnectedError, RobotAlreadyConnectedError
+
+logger = logging.getLogger(__name__)
 
 _executor = ThreadPoolExecutor(max_workers=1)
 
@@ -38,6 +41,7 @@ class RobotService:
             if self._connection_state == "connected":
                 raise RobotAlreadyConnectedError()
 
+            logger.info("Connecting robot_type=%s interface=%s", robot_type, network_interface)
             self._connection_state = "connecting"
             self._last_error = None
 
@@ -48,6 +52,7 @@ class RobotService:
             except Exception as exc:
                 self._connection_state = "error"
                 self._last_error = str(exc)
+                logger.error("gateway.initialize failed: %s", exc, exc_info=True)
                 raise
 
             self._gateway = gateway
@@ -55,6 +60,7 @@ class RobotService:
             self._network_interface = network_interface
             self._connected_at = datetime.now(timezone.utc)
             self._connection_state = "connected"
+            logger.info("Robot connected: type=%s interface=%s", robot_type, network_interface)
 
             return self._status_dict()
 
@@ -73,16 +79,21 @@ class RobotService:
             if self._connection_state != "connected":
                 raise RobotNotConnectedError()
 
+            logger.info("Disconnecting robot")
             self.cancel_move_loop()
 
             try:
                 self._gateway.shutdown()
+            except Exception as exc:
+                logger.error("gateway.shutdown error: %s", exc, exc_info=True)
+                raise
             finally:
                 self._gateway = None
                 self._robot_type = None
                 self._network_interface = None
                 self._connected_at = None
                 self._connection_state = "disconnected"
+                logger.info("Robot disconnected")
 
     def get_gateway(self) -> IRobotGateway:
         if self._connection_state != "connected" or self._gateway is None:
