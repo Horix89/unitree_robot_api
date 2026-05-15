@@ -5,14 +5,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.deps import init_robot_service
+from fastapi import Depends
+from app.deps import init_robot_service, get_current_user
+from app import user_store
 from app.errors import (
     RobotNotConnectedError,
     RobotAlreadyConnectedError,
     ActionNotSupportedError,
     SDKError,
 )
-from app.routers import connection, motion, actions, status
+from app.routers import connection, motion, actions, status, auth
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,7 @@ async def lifespan(app: FastAPI):
     _configure_logging()
     logger.info("Startup: use_mock=%s", settings.use_mock)
     init_robot_service(use_mock=settings.use_mock)
+    user_store.seed_default(settings.auth_username, settings.auth_email, settings.auth_password)
     yield
     logger.info("Shutdown")
 
@@ -44,10 +47,11 @@ app = FastAPI(
 
 # ─── Routers ─────────────────────────────────────────────────────────────────
 
-app.include_router(connection.router, tags=["Conexión"])
-app.include_router(status.router, tags=["Estado"])
-app.include_router(motion.router, tags=["Movimiento"])
-app.include_router(actions.router, tags=["Acciones"])
+app.include_router(auth.router)
+app.include_router(connection.router, tags=["Conexión"], dependencies=[Depends(get_current_user)])
+app.include_router(status.router, tags=["Estado"], dependencies=[Depends(get_current_user)])
+app.include_router(motion.router, tags=["Movimiento"], dependencies=[Depends(get_current_user)])
+app.include_router(actions.router, tags=["Acciones"], dependencies=[Depends(get_current_user)])
 
 # ─── Exception handlers ──────────────────────────────────────────────────────
 
