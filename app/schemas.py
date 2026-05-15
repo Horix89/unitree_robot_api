@@ -3,11 +3,34 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
+# ─── Auth ────────────────────────────────────────────────────────────────────
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(description="Username or email")
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class RegisterResponse(BaseModel):
+    username: str
+    email: str
+
+
 # ─── Requests ────────────────────────────────────────────────────────────────
 
 class ConnectRequest(BaseModel):
     robot_type: Literal["go2", "g1"]
-    network_interface: str = Field(default="eth0", examples=["eth0", "wlan0"])
+    network_interface: Optional[str] = Field(default=None, examples=["eth0", "wlan0"])
 
 
 class MoveRequest(BaseModel):

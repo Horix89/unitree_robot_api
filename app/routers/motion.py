@@ -112,12 +112,3 @@ async def cross_step(body: ToggleRequest, svc: RobotService = Depends(get_robot_
     code = await _run(gateway.cross_step, body.enable)
     _check("/crossstep", code)
     return OkResponse()
-
-
-@router.post("/freejump", response_model=OkResponse)
-async def free_jump(body: ToggleRequest, svc: RobotService = Depends(get_robot_service)):
-    logger.info("POST /freejump enable=%s", body.enable)
-    gateway = svc.get_gateway()
-    code = await _run(gateway.free_jump, body.enable)
-    _check("/freejump", code)
-    return OkResponse()
