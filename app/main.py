@@ -47,6 +47,11 @@ app = FastAPI(
 
 # ─── Routers ─────────────────────────────────────────────────────────────────
 
+@app.get("/ping", tags=["Health"])
+def ping():
+    return {"pong": True}
+
+
 app.include_router(auth.router)
 app.include_router(connection.router, tags=["Conexión"], dependencies=[Depends(get_current_user)])
 app.include_router(status.router, tags=["Estado"], dependencies=[Depends(get_current_user)])
