@@ -30,6 +30,7 @@ class RegisterResponse(BaseModel):
 
 class ConnectRequest(BaseModel):
     robot_type: Literal["go2", "g1"]
+    network_interface: Optional[str] = Field(default=None, examples=["eth0", "wlan0"])
 
 
 class MoveRequest(BaseModel):

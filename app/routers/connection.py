@@ -11,8 +11,9 @@ router = APIRouter()
 
 @router.post("/connect", response_model=ConnectResponse)
 def connect(body: ConnectRequest, svc: RobotService = Depends(get_robot_service)):
-    logger.info("POST /connect robot_type=%s interface=%s", body.robot_type, settings.network_interface)
-    result = svc.connect(body.robot_type, settings.network_interface)
+    iface = body.network_interface or settings.network_interface
+    logger.info("POST /connect robot_type=%s interface=%s", body.robot_type, iface)
+    result = svc.connect(body.robot_type, iface)
     logger.info("Connected successfully at %s", result["connected_at"])
     return ConnectResponse(
         success=True,
